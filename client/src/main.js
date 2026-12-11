@@ -1,17 +1,16 @@
-import Globe from 'globe.gl';
-import { MeshPhongMaterial } from 'three';
 import { feature } from 'topojson-client';
 import { api } from './api.js';
+import { createGlobe } from './globe.js';
 
 const COLORS = {
-  ocean: '#0e2a4a',
-  land: '#d8c79b',
-  landHover: '#f5e6b8',
-  stroke: 'rgba(40, 30, 15, 0.85)',
-  side: 'rgba(20, 15, 5, 0.35)',
+  correctFill: 'rgba(47, 191, 113, 0.45)',
+  correctStroke: '#5df59f',
+  wrongFill: 'rgba(229, 72, 77, 0.45)',
+  wrongStroke: '#ff8a8d',
   correct: '#2fbf71',
   wrong: '#e5484d',
 };
+const OVERVIEW_ALT = 2.4;
 const REVEAL_MS = 3000;
 const NAME_KEY = 'geoflaggussr:name';
 
@@ -50,8 +49,6 @@ const state = {
   index: 0,
   score: 0,
   results: [],
-  hovered: null,
-  highlights: new Map(), // feature -> färg
   timerStart: 0,
   timerRaf: 0,
   revealTimer: 0,
@@ -61,59 +58,10 @@ let features = [];
 
 // --- Globen -----------------------------------------------------------------
 
-const globe = new Globe(el.globe, { animateIn: true })
-  .backgroundColor('rgba(0,0,0,0)')
-  .globeMaterial(new MeshPhongMaterial({ color: COLORS.ocean, shininess: 8 }))
-  .showAtmosphere(true)
-  .atmosphereColor('#7fb2ff')
-  .atmosphereAltitude(0.16)
-  .polygonAltitude(0.006)
-  .polygonSideColor(() => COLORS.side)
-  .polygonStrokeColor(() => COLORS.stroke)
-  .polygonsTransitionDuration(0)
-  .onPolygonHover((f) => {
-    if (state.phase !== 'question') f = null;
-    if (f === state.hovered) return;
-    state.hovered = f;
-    el.globe.style.cursor = f ? 'pointer' : 'grab';
-    refreshColors();
-  })
-  .onPolygonClick((_f, _ev, coords) => submitClick(coords))
-  .onGlobeClick((coords) => submitClick(coords))
-  .pointColor('color')
-  .pointAltitude(0.012)
-  .pointRadius(0.25)
-  .htmlElement((d) => {
-    const pin = document.createElement('div');
-    pin.className = 'globe-pin';
-    const label = document.createElement('div');
-    label.className = 'globe-label';
-    label.textContent = d.text;
-    pin.append(label);
-    return pin;
-  });
-
-const controls = globe.controls();
+const world = createGlobe(el.globe, { onClick: (coords) => submitClick(coords) });
+const { controls } = world;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.35;
-controls.minDistance = 102;
-controls.maxDistance = 600;
-globe.pointOfView({ lat: 25, lng: 15, altitude: 2.4 });
-
-function resize() {
-  globe.width(window.innerWidth).height(window.innerHeight);
-}
-window.addEventListener('resize', resize);
-resize();
-
-function colorFor(f) {
-  if (state.highlights.has(f)) return state.highlights.get(f);
-  return f === state.hovered ? COLORS.landHover : COLORS.land;
-}
-
-function refreshColors() {
-  globe.polygonCapColor((f) => colorFor(f));
-}
+world.jumpTo({ lat: 25, lng: 15, altitude: OVERVIEW_ALT });
 
 function featuresOf(iso) {
   return features.filter((f) => f.properties.iso === iso);
@@ -123,7 +71,7 @@ function altitudeFor(area) {
   if (area > 3_000_000) return 1.9;
   if (area > 500_000) return 1.35;
   if (area > 50_000) return 0.9;
-  return 0.7;
+  return 0.6;
 }
 
 // --- Spelflöde --------------------------------------------------------------
@@ -140,7 +88,7 @@ async function startGame() {
     el.result.classList.add('hidden');
     el.stats.classList.remove('hidden');
     controls.autoRotate = false;
-    globe.pointOfView({ altitude: 2.4 }, 800);
+    world.flyTo({ altitude: OVERVIEW_ALT });
     showQuestion();
   } catch (err) {
     toast(err.message);
@@ -164,6 +112,7 @@ function showQuestion() {
   el.flag.onload = () => {
     el.flag.classList.add('loaded');
     state.phase = 'question';
+    world.setHoverEnabled(true);
     startTimer();
   };
   el.flag.onerror = () => toast('Kunde inte ladda flaggan.');
@@ -193,7 +142,7 @@ async function submitAnswer(click) {
   if (state.phase !== 'question') return;
   state.phase = 'reveal';
   cancelAnimationFrame(state.timerRaf);
-  state.hovered = null;
+  world.setHoverEnabled(false);
 
   let result;
   try {
@@ -201,6 +150,7 @@ async function submitAnswer(click) {
   } catch (err) {
     toast(err.message);
     state.phase = 'question';
+    world.setHoverEnabled(true);
     startTimer();
     return;
   }
@@ -213,21 +163,22 @@ async function submitAnswer(click) {
 
 function reveal(result, click) {
   el.question.classList.add('revealing');
-  const color = result.correct ? COLORS.correct : COLORS.wrong;
-  state.highlights.clear();
+  const marks = [];
   if (result.clicked && !result.correct) {
     const clicked = result.clicked.iso
       ? featuresOf(result.clicked.iso)
       : features.filter((f) => f.properties.name === result.clicked.name);
-    for (const f of clicked) state.highlights.set(f, COLORS.wrong);
+    for (const f of clicked) marks.push({ feature: f, fill: COLORS.wrongFill, stroke: COLORS.wrongStroke });
   }
-  for (const f of featuresOf(result.iso)) state.highlights.set(f, COLORS.correct);
-  refreshColors();
+  for (const f of featuresOf(result.iso)) marks.push({ feature: f, fill: COLORS.correctFill, stroke: COLORS.correctStroke });
+  world.highlight(marks);
 
   const { lat, lng, area } = result.target;
-  globe.htmlElementsData([{ lat, lng, text: result.name }]);
-  globe.pointsData(click ? [{ ...click, color }] : []);
-  globe.pointOfView({ lat, lng, altitude: altitudeFor(area) }, 1200);
+  world.setMarkers({
+    label: { lat, lng, text: result.name },
+    click: click ? { ...click, color: result.correct ? COLORS.correct : COLORS.wrong } : null,
+  });
+  world.flyTo({ lat, lng, altitude: altitudeFor(area) });
 
   el.feedback.classList.remove('hidden', 'is-correct', 'is-wrong');
   el.feedback.classList.add(result.correct ? 'is-correct' : 'is-wrong');
@@ -251,14 +202,13 @@ function reveal(result, click) {
 
 function clearReveal() {
   clearTimeout(state.revealTimer);
-  state.highlights.clear();
-  refreshColors();
-  globe.htmlElementsData([]).pointsData([]);
+  world.highlight([]);
+  world.setMarkers();
 }
 
 function nextQuestion() {
   clearTimeout(state.revealTimer);
-  globe.pointOfView({ altitude: 2.4 }, 900);
+  world.flyTo({ altitude: OVERVIEW_ALT });
   showQuestion();
 }
 
@@ -271,7 +221,7 @@ async function showResult() {
   el.feedback.classList.add('hidden');
   el.stats.classList.add('hidden');
   controls.autoRotate = true;
-  globe.pointOfView({ altitude: 2.4 }, 1200);
+  world.flyTo({ altitude: OVERVIEW_ALT });
 
   const correct = state.results.filter((r) => r.correct).length;
   el.resultTitle.textContent = `${state.score} poäng`;
@@ -385,8 +335,8 @@ api
   .map()
   .then(({ topology, extra }) => {
     features = [...feature(topology, topology.objects.countries).features, ...extra];
-    globe.polygonsData(features);
-    refreshColors();
+    world.setMap(topology, extra);
+    world.setFeatures(features);
     el.startBtn.disabled = false;
     el.startBtn.textContent = 'Starta';
   })

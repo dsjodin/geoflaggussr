@@ -283,5 +283,41 @@ html, body {
   .card { padding: 18px 16px 20px; }
   .card h1 { font-size: 26px; }
   .feedback-title { font-size: 16px; }
-  .flag-card, .timer { width: min(180px, 44vw); }
+}
+
+/* --- Flaggkortet vid sidan av globen --- */
+.question {
+  left: max(20px, env(safe-area-inset-left));
+  transform: none;
+  align-items: flex-start;
+}
+.question .hint { text-align: left; }
+
+@media (min-width: 721px) {
+  .feedback {
+    left: max(20px, env(safe-area-inset-left));
+    top: calc(316px + env(safe-area-inset-top));
+    bottom: auto;
+    transform: none;
+    width: 260px;
+    grid-template-columns: 1fr;
+    grid-template-areas: 'title' 'text' 'btn';
+    gap: 4px;
+    animation: rise-side 0.2s ease-out;
+  }
+  .feedback .btn { justify-self: start; margin-top: 8px; }
+}
+
+@media (max-width: 720px) {
+  .question { top: calc(54px + env(safe-area-inset-top)); left: 12px; gap: 6px; }
+  .flag-card, .timer { width: min(140px, 36vw); }
+  .hint { font-size: 12px; max-width: 140px; }
+}
+
+@keyframes rise-side {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (max-width: 720px) {
+  .question .hint { display: none; }
 }

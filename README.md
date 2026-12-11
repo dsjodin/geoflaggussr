@@ -66,7 +66,9 @@ server/
   db.js      topplistan i SQLite
 client/
   index.html
-  src/       globen (globe.gl), spelflöde och stil
+  public/textures/  satellitbild, höjdkarta och vattenmask
+  src/globe.js      globen: texturer, gränslinjer, hovring, mjuk zoom och kameraflygningar
+  src/main.js       spelflöde, resultat och topplista
 test/        tester för träffbedömning, poäng och API
 ```
 
@@ -88,4 +90,6 @@ Omgångar ligger i minnet och försvinner efter en timme eller vid omstart.
 - Landskonturer: [Natural Earth](https://www.naturalearthdata.com/) 1:50m via `world-atlas` (public domain). Tuvalu saknas i den upplösningen och ritas som en liten cirkel kring Funafuti.
 - Landsinformation och svenska namn: `world-countries` (ODbL).
 - Flaggor: `flag-icons` (MIT).
+- Satellitbild: NASA Blue Marble Next Generation med topografi och batymetri, juli 2004 (public domain), nedskalad till 8192 och 4096 px i `client/public/textures/`. Datorer får 8192 px, mobiler och svagare grafikkort 4096 px.
+- Höjdkarta för terrängskuggning: NASA/GEBCO (public domain). Vattenmasken för havsglansen är framräknad ur satellitbildens färger.
 - Glob: `globe.gl` (MIT).
