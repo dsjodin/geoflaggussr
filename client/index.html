@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050a14" />
+    <title>Geoflaggussr</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="globe" aria-label="Jordglob"></div>
+
+    <header class="topbar">
+      <div class="brand">Geoflaggussr</div>
+      <div class="stats hidden" id="stats">
+        <span>Flagga <strong id="stat-index">1</strong>/<span id="stat-total">10</span></span>
+        <span><strong id="stat-score">0</strong> p</span>
+      </div>
+    </header>
+
+    <section id="question" class="question hidden" aria-live="polite">
+      <div class="flag-card">
+        <img id="flag" alt="Flagga att gissa" />
+      </div>
+      <div class="timer" role="progressbar" aria-label="Tid kvar"><div class="timer-fill" id="timer-fill"></div></div>
+      <p class="hint" id="hint">Klicka på landet på globen</p>
+    </section>
+
+    <section id="feedback" class="feedback hidden" aria-live="assertive">
+      <div class="feedback-title" id="feedback-title"></div>
+      <div class="feedback-text" id="feedback-text"></div>
+      <button type="button" class="btn btn-small" id="next-btn">Nästa</button>
+    </section>
+
+    <section id="start" class="overlay">
+      <div class="card">
+        <h1>Geoflaggussr</h1>
+        <p class="lead">
+          Vilket land tillhör flaggan? Hitta landet på globen och klicka på det.
+          10 flaggor per omgång, 15 sekunder per flagga.
+        </p>
+        <ul class="rules">
+          <li>Rätt svar ger <strong>500 p</strong> plus upp till <strong>500 p</strong> i tidsbonus.</li>
+          <li>Dra för att snurra globen, scrolla eller nyp för att zooma.</li>
+          <li>Små länder: ett klick i havet strax intill räknas också.</li>
+        </ul>
+        <button type="button" class="btn" id="start-btn" disabled>Laddar karta…</button>
+        <h2>Topplista</h2>
+        <ol class="leaderboard" id="start-board"></ol>
+      </div>
+    </section>
+
+    <section id="result" class="overlay hidden">
+      <div class="card">
+        <h1 id="result-title">Resultat</h1>
+        <p class="lead" id="result-summary"></p>
+        <ol class="answers" id="answers"></ol>
+        <form id="name-form" class="name-form">
+          <label for="name-input">Ditt namn till topplistan</label>
+          <div class="name-row">
+            <input id="name-input" name="name" maxlength="20" autocomplete="nickname" required placeholder="Namn" />
+            <button type="submit" class="btn">Spara</button>
+          </div>
+          <p class="form-msg" id="form-msg"></p>
+        </form>
+        <h2>Topplista</h2>
+        <ol class="leaderboard" id="result-board"></ol>
+        <button type="button" class="btn" id="again-btn">Spela igen</button>
+      </div>
+    </section>
+
+    <div class="toast hidden" id="toast" role="alert"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
