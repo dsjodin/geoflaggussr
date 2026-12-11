@@ -1,0 +1,13 @@
+services:
+  geoflaggussr:
+    build: .
+    image: geoflaggussr:latest
+    container_name: geoflaggussr
+    restart: unless-stopped
+    ports:
+      - "7010:7010"
+    volumes:
+      - scores:/data
+
+volumes:
+  scores:
