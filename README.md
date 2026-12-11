@@ -30,13 +30,13 @@ npm install
 npm run dev
 ```
 
-Utvecklingsläget startar servern på port 3000 och Vite på http://localhost:5173, med `/api` vidarekopplat till servern.
+Utvecklingsläget startar servern på port 7010 och Vite på http://localhost:5173, med `/api` vidarekopplat till servern.
 
 ```bash
 npm run build && npm start
 ```
 
-Produktionsläget serverar det byggda gränssnittet och API:et på http://localhost:3000.
+Produktionsläget serverar det byggda gränssnittet och API:et på http://localhost:7010.
 
 ```bash
 npm test
@@ -48,11 +48,11 @@ npm test
 docker compose up -d --build
 ```
 
-Spelet kör på port 3000. Topplistan sparas i SQLite-filen `/data/scores.db` på volymen `scores`, så den överlever omstarter och nya versioner av imagen.
+Spelet kör på port 7010. Topplistan sparas i SQLite-filen `/data/scores.db` på volymen `scores`, så den överlever omstarter och nya versioner av imagen.
 
 | Variabel  | Standard                               | Beskrivning              |
 |-----------|----------------------------------------|--------------------------|
-| `PORT`    | `3000`                                 | Port för webbservern     |
+| `PORT`    | `7010`                                 | Port för webbservern     |
 | `DB_PATH` | `./data/scores.db` (`/data/scores.db` i Docker) | Sökväg till databasen |
 
 ## Struktur

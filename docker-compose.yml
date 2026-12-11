@@ -5,7 +5,7 @@ services:
     container_name: geoflaggussr
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "7010:7010"
     volumes:
       - scores:/data
 
